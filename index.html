@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ma Caisse Mobile Money</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#141414">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141414,#f1eee9);--panel:light-dark(#fff,#221f1c);--line:light-dark(#d4cfc7,#3a3531);--mute:light-dark(#625c55,#a9a299);--acc:#c8371e;--acc2:light-dark(#c8371e,#ef6a50);--pos:light-dark(#1f6b3a,#6cc58c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:700;line-height:1.05;margin:0}
+h2{font-size:22px;margin-bottom:12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:0 14px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+input,select{min-height:44px;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 12px}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--ink);color:var(--bg);padding:18px 0 16px}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(30px,6vw,44px)}
+header p{margin:6px 0 0;color:color-mix(in srgb,var(--bg) 70%,transparent);font-size:14px}
+.datebar{display:flex;gap:6px;align-items:center}
+.datebar input{width:auto;background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 40%,transparent)}
+.datebar button{background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 40%,transparent);min-width:44px;padding:0}
+#sync{font-size:13px}
+</style>
+<header>
+  <div class="wrap">
+    <div>
+      <h1>Ma Caisse</h1>
+      <p>Dépôts, retraits, prêts et emprunts — bilan calculé automatiquement. <span id="sync">Chargement…</span></p>
+    </div>
+    <div class="datebar">
+      <button id="prev" aria-label="Jour précédent">‹</button>
+      <input type="date" id="day" aria-label="Date">
+      <button id="next" aria-label="Jour suivant">›</button>
+    </div>
+  </div>
+</header>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;padding:18px 0}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+.totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.totals div{border-top:3px solid var(--ink);padding-top:8px}
+.totals div.big{border-color:var(--acc)}
+.totals small{display:block;color:var(--mute);font-size:13px}
+.totals b{font-size:clamp(20px,4vw,28px);line-height:1.1}
+@media(max-width:480px){.totals{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.totals .big{grid-column:1/-1}}
+table{width:100%;border-collapse:collapse}
+td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+td:first-child,th:first-child{text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:500}
+tr.sum td{font-weight:700;border-bottom:2px solid var(--ink)}
+tr.head td{font-weight:700;padding-top:14px;border-bottom:1px solid var(--ink)}
+.in{color:var(--pos)}.out{color:var(--acc2)}
+.net{margin-top:14px;display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap;background:var(--bg);border-radius:8px;padding:12px}
+.net b{font-size:24px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style>
+<main class="wrap">
+<section class="top">
+  <div class="panel" id="bilan">
+    <h2>Bilan de la journée</h2>
+    <div class="totals">
+      <div><small>Espèces en caisse</small><b class="num" id="tCash">0</b></div>
+      <div><small>Solde électronique</small><b class="num" id="tWave">0</b></div>
+      <div class="big"><small>Total disponible</small><b class="num" id="tAll">0</b></div>
+    </div>
+    <table>
+      <thead><tr><th></th><th>Espèces</th><th>Électr.</th></tr></thead>
+      <tbody id="bTable"></tbody>
+    </table>
+    <div class="net" id="netBox">
+      <div><small style="color:var(--mute)">Position nette = disponible + à recevoir − à rembourser</small></div>
+      <b class="num" id="tNet">0</b>
+    </div>
+    <div class="row">
+      <button id="copy">Copier le bilan</button>
+      <span id="copied" class="hint" role="status"></span>
+    </div>
+  </div>
+
+<style>
+.main2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.main2 button{min-height:84px;font-size:22px;font-weight:700;line-height:1.1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px}
+.main2 small{font-size:13px;font-weight:400;color:inherit;opacity:.75}
+.main2 button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+details#more{margin-bottom:14px}
+details#more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mute);font-size:14px}
+details#more .types{margin:6px 0 0}
+.types{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:14px}
+@media(max-width:480px){.types{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.types button{font-size:14px;padding:4px 6px;line-height:1.2}
+.types button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.f{margin-bottom:10px}
+.seg{display:flex;gap:6px}.seg button{flex:1}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+#editBar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--bg);border-left:4px solid var(--acc);border-radius:6px;padding:8px 10px;margin:-4px 0 12px;font-size:14px}
+#editBar[hidden]{display:none}
+#add{width:100%;background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
+#effect{font-size:14px;color:var(--mute);min-height:21px;margin:0 0 10px}
+.err{color:var(--acc2);font-size:14px}
+</style>
+  <form class="panel" id="form" novalidate>
+    <h2 id="fTitle">Nouvelle opération</h2>
+    <div id="editBar" hidden><span>Vous corrigez une opération déjà enregistrée.</span><button type="button" id="cancelEdit">Annuler la correction</button></div>
+    <div class="main2" id="types" role="group" aria-label="Type d'opération">
+      <button type="button" data-t="depot">Dépôt<small>Le client donne des espèces</small></button>
+      <button type="button" data-t="retrait">Retrait<small>Le client reçoit des espèces</small></button>
+    </div>
+    <details id="more"><summary>Prêts, emprunts et autres</summary><div class="types" id="types2"></div></details>
+    <div class="grid2">
+      <div class="f"><label for="amt">Montant (FCFA)</label><input id="amt" inputmode="numeric" autocomplete="off" placeholder="ex. 25 000"></div>
+      <div class="f" id="fComm"><label for="comm">Commission (FCFA)</label><input id="comm" inputmode="numeric" autocomplete="off" placeholder="0"></div>
+    </div>
+    <div class="f" id="fCanal"><label>Payé / reçu en</label>
+      <div class="seg" id="canal"><button type="button" data-c="cash" aria-pressed="true">Espèces</button><button type="button" data-c="wave" aria-pressed="false">Électronique</button></div>
+    </div>
+    <div class="f" id="fPerson"><label for="person">Nom de la personne</label><input id="person" autocomplete="off" placeholder="ex. Moussa Ndiaye" list="people"><datalist id="people"></datalist></div>
+    <div class="f" id="fLoan"><label for="loan">Quel prêt / emprunt ?</label><select id="loan"></select></div>
+    <div class="f"><label for="note">Note (facultatif)</label><input id="note" autocomplete="off" placeholder="ex. client habituel, n° de téléphone…"></div>
+    <p id="effect"></p>
+    <p id="ferr" class="err" role="alert"></p>
+    <button id="add" type="submit">Enregistrer l'opération</button>
+  </form>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding-bottom:16px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.loans li{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.loans ul{list-style:none;margin:0;padding:0}
+.loans small{color:var(--mute);display:block;font-size:13px}
+.loans button{font-size:14px;flex:none}
+.tot{display:flex;justify-content:space-between;font-weight:700;padding-top:10px}
+.empty{color:var(--mute);font-size:14px;padding:8px 0}
+</style>
+<section class="two loans" id="loansSec">
+  <div class="panel">
+    <h2>Prêts à recevoir</h2>
+    <p class="hint" style="margin:-6px 0 6px">Argent que vous avez prêté et qu'on vous doit</p>
+    <ul id="lPret"></ul>
+    <div class="tot"><span>Total à recevoir</span><span class="num in" id="sPret">0</span></div>
+  </div>
+  <div class="panel">
+    <h2>Emprunts à rembourser</h2>
+    <p class="hint" style="margin:-6px 0 6px">Argent que vous avez emprunté et que vous devez</p>
+    <ul id="lEmp"></ul>
+    <div class="tot"><span>Total à rembourser</span><span class="num out" id="sEmp">0</span></div>
+  </div>
+</section>
+
+<style>
+.ops .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.ops h2{margin:0}
+.acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.acts button,.lacts button{font-size:14px;padding:0 10px}
+.del{color:var(--acc2)}
+.del[data-armed]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.loans li.lacts{justify-content:flex-start;gap:6px;flex-wrap:wrap;padding-top:0}
+.loans li:has(+ .lacts){border-bottom:0}
+.tag{font-size:12px;padding:2px 6px;border-radius:4px;background:var(--bg);white-space:nowrap}
+#undo{display:none}
+.open{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end}
+@media(max-width:560px){.open{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.open button{grid-column:1/-1}}
+footer{padding:18px 0 32px;color:var(--mute);font-size:13px}
+</style>
+<section class="panel ops">
+  <div class="bar"><h2>Opérations du jour</h2><button id="undo">Annuler la suppression</button></div>
+  <table class="stack">
+    <thead><tr><th>Heure</th><th>Opération</th><th>Montant</th><th>Espèces</th><th>Électr.</th><th></th></tr></thead>
+    <tbody id="opsBody"></tbody>
+  </table>
+</section>
+
+<section class="panel" style="margin-top:16px">
+  <h2>Soldes d'ouverture</h2>
+  <p class="hint" style="margin:-6px 0 12px" id="openHint">Repris automatiquement de la clôture de la veille. Corrigez-les si votre caisse réelle est différente.</p>
+  <div class="open">
+    <div><label for="oCash">Espèces au début de la journée</label><input id="oCash" inputmode="numeric" autocomplete="off"></div>
+    <div><label for="oWave">Solde électronique au début de la journée</label><input id="oWave" inputmode="numeric" autocomplete="off"></div>
+    <button id="oSave" type="button">Enregistrer</button>
+  </div>
+  <p class="hint" id="oMsg" role="status"></p>
+</section>
+</main>
+<footer class="wrap">Les données restent uniquement dans ce téléphone. Faites une sauvegarde de temps en temps. Montants en francs CFA.<div class="row"><button id="bk" type="button">Sauvegarder mes données</button><label style="margin:0"><span class="sr" style="position:absolute;left:-9999px">Restaurer</span><input type="file" id="rs" accept=".json,application/json" style="display:none"><button type="button" id="rsb">Restaurer une sauvegarde</button></label></div><p id="bkmsg" class="hint" role="status"></p></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const TYPES={
+  depot:{l:'Dépôt client',d:'Le client donne des espèces, vous lui envoyez de l\'argent électronique'},
+  retrait:{l:'Retrait client',d:'Le client vous envoie de l\'argent électronique, vous lui donnez des espèces'},
+  pret:{l:'Prêt accordé',d:'Vous prêtez de l\'argent à quelqu\'un'},
+  emprunt:{l:'Emprunt reçu',d:'Quelqu\'un vous prête de l\'argent'},
+  rpret:{l:'Remb. reçu',d:'On vous rembourse un prêt'},
+  remp:{l:'Remb. versé',d:'Vous remboursez un emprunt'},
+  depense:{l:'Dépense',d:'Frais, transport, crédit téléphone…'},
+  apport:{l:'Apport',d:'Vous ajoutez de l\'argent à la caisse'}
+};
+const fmt=n=>Math.round(n).toLocaleString('fr-FR').replace(/\u202f/g,'\u00a0')+'\u00a0F';
+const sg=n=>n===0?'—':(n>0?'+':'−')+fmt(Math.abs(n));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=s=>{const v=parseInt(String(s).replace(/[^\d]/g,''),10);return isNaN(v)?0:v};
+const loc=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const today=loc(new Date());
+
+let ops=[],days={},cur=today,type='depot',canal='cash',lastDel=null,db=null,uid=null,editId=null;
+function editUI(){$('editBar').hidden=!editId;$('fTitle').textContent=editId?'Corriger l\'opération':'Nouvelle opération';$('add').textContent=editId?'Enregistrer la correction':'Enregistrer l\'opération';
+  document.querySelectorAll('#opsBody tr').forEach(r=>r.style.outline=r.querySelector(`[data-edit="${CSS.escape(editId||'')}"]`)?'2px solid var(--acc)':'')}
+function stopEdit(){editId=null;['amt','comm','person','note'].forEach(i=>$(i).value='');$('ferr').textContent='';editUI();formUI()}
+
+const LK='caisse-wave-v1';
+function loadLocal(){try{const s=JSON.parse(localStorage.getItem(LK)||'{}');ops=s.ops||[];days=s.days||{}}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({ops,days}))}catch(e){}}
+
+function eff(o){
+  const a=o.amount,r={cash:0,wave:0};
+  if(o.type==='depot'){r.cash=a;r.wave=-a}
+  else if(o.type==='retrait'){r.cash=-a;r.wave=a}
+  else{const s=['emprunt','rpret','apport'].includes(o.type)?1:-1;r[o.canal]=s*a}
+  return r;
+}
+let memo={};
+function dates(){return [...new Set([...ops.map(o=>o.date),...Object.keys(days)])].sort()}
+function openFor(d){
+  if(days[d])return {cash:days[d].cash,wave:days[d].wave};
+  const prev=dates().filter(x=>x<d).pop();
+  return prev?closeFor(prev):{cash:0,wave:0};
+}
+function closeFor(d){
+  if(memo[d])return memo[d];
+  const o=openFor(d),r={cash:o.cash,wave:o.wave};
+  ops.filter(x=>x.date===d).forEach(x=>{const e=eff(x);r.cash+=e.cash;r.wave+=e.wave});
+  return memo[d]=r;
+}
+function loans(kind,upTo){
+  const rk=kind==='pret'?'rpret':'remp';
+  return ops.filter(o=>o.type===kind&&o.date<=upTo).map(l=>{
+    const paid=ops.filter(o=>o.type===rk&&o.loanId===l.id&&o.date<=upTo&&o.id!==editId).reduce((s,o)=>s+o.amount,0);
+    return {...l,rest:l.amount-paid};
+  }).filter(l=>l.rest>0).sort((a,b)=>a.t-b.t);
+}
+
+function render(){
+  memo={};
+  $('day').value=cur;
+  const dayOps=ops.filter(o=>o.date===cur).sort((a,b)=>a.t-b.t);
+  const op=openFor(cur),cl=closeFor(cur);
+  const g=t=>dayOps.filter(o=>o.type===t);
+  const sum=(arr,k)=>arr.reduce((s,o)=>s+eff(o)[k],0);
+  const lines=[['depot','Dépôts'],['retrait','Retraits'],['pret','Prêts accordés'],['emprunt','Emprunts reçus'],['rpret','Remboursements reçus'],['remp','Remboursements versés'],['depense','Dépenses'],['apport','Apports']];
+  const comm=dayOps.reduce((s,o)=>s+(o.comm||0),0);
+  let h=`<tr class="sum"><td>Ouverture</td><td class="num">${fmt(op.cash)}</td><td class="num">${fmt(op.wave)}</td></tr>`;
+  for(const [t,l] of lines){const a=g(t);if(!a.length&&t!=='depot'&&t!=='retrait')continue;
+    const c=sum(a,'cash'),w=sum(a,'wave');
+    h+=`<tr><td>${l} <span class="tag">${a.length}</span></td><td class="num ${c>0?'in':c<0?'out':''}">${sg(c)}</td><td class="num ${w>0?'in':w<0?'out':''}">${sg(w)}</td></tr>`}
+  h+=`<tr class="sum"><td>Clôture</td><td class="num">${fmt(cl.cash)}</td><td class="num">${fmt(cl.wave)}</td></tr>`;
+  h+=`<tr><td>Commissions gagnées</td><td colspan="2" class="num in">${fmt(comm)}</td></tr>`;
+  const vol=g('depot').concat(g('retrait')).reduce((s,o)=>s+o.amount,0);
+  h+=`<tr><td>Volume dépôts + retraits</td><td colspan="2" class="num">${fmt(vol)}</td></tr>`;
+  $('bTable').innerHTML=h;
+  const P=loans('pret',cur),E=loans('emprunt',cur);
+  const sP=P.reduce((s,l)=>s+l.rest,0),sE=E.reduce((s,l)=>s+l.rest,0);
+  $('tCash').textContent=fmt(cl.cash);$('tWave').textContent=fmt(cl.wave);$('tAll').textContent=fmt(cl.cash+cl.wave);
+  const net=cl.cash+cl.wave+sP-sE;$('tNet').textContent=fmt(net);
+  const hasL=P.length||E.length;$('loansSec').style.display=hasL?'':'none';$('netBox').style.display=hasL?'':'none';
+  $('sPret').textContent=fmt(sP);$('sEmp').textContent=fmt(sE);
+  const li=(l,k)=>`<li><div><b>${esc(l.person||'Sans nom')}</b><small>${l.date.split('-').reverse().join('/')} · ${l.canal==='wave'?'Électronique':'Espèces'} · prêté ${fmt(l.amount)}</small></div><div style="display:flex;gap:8px;align-items:center"><b class="num">${fmt(l.rest)}</b></div></li><li class="lacts"><button type="button" data-pay="${esc(l.id)}" data-k="${k}">Rembourser</button><button type="button" class="edit" data-edit="${esc(l.id)}">Modifier</button><button type="button" class="del" data-del="${esc(l.id)}">Supprimer</button></li>`;
+  $('lPret').innerHTML=P.length?P.map(l=>li(l,'rpret')).join(''):'<li class="empty">Aucun prêt en cours</li>';
+  $('lEmp').innerHTML=E.length?E.map(l=>li(l,'remp').replace('prêté','emprunté')).join(''):'<li class="empty">Aucun emprunt en cours</li>';
+  $('opsBody').innerHTML=dayOps.length?dayOps.map(o=>{const e=eff(o),tm=new Date(o.t);
+    const who=o.person?` — ${esc(o.person)}`:'';const nt=o.note?`<br><small style="color:var(--mute)">${esc(o.note)}</small>`:'';
+    const cm=o.comm?` <span class="tag">comm. ${fmt(o.comm)}</span>`:'';
+    return `<tr><td>${String(tm.getHours()).padStart(2,'0')}:${String(tm.getMinutes()).padStart(2,'0')}</td><td>${TYPES[o.type].l}${who}${cm}${nt}</td><td class="num">${fmt(o.amount)}</td><td class="num ${e.cash>0?'in':e.cash<0?'out':''}">${sg(e.cash)}</td><td class="num ${e.wave>0?'in':e.wave<0?'out':''}">${sg(e.wave)}</td><td><div class="acts"><button class="edit" data-edit="${esc(o.id)}">Modifier</button><button class="del" data-del="${esc(o.id)}">Supprimer</button></div></td></tr>`}).join('')
+    :'<tr><td colspan="6" class="empty" style="text-align:left">Aucune opération ce jour. Ajoutez-en une avec le formulaire.</td></tr>';
+  if(document.activeElement!==$('oCash'))$('oCash').value=op.cash.toLocaleString('fr-FR');
+  if(document.activeElement!==$('oWave'))$('oWave').value=op.wave.toLocaleString('fr-FR');
+  $('openHint').textContent=days[cur]?'Soldes saisis manuellement pour ce jour.':'Repris automatiquement de la clôture du jour précédent. Corrigez-les si votre caisse réelle est différente.';
+  const ppl=[...new Set(ops.map(o=>o.person).filter(Boolean))];
+  $('people').innerHTML=ppl.map(p=>`<option value="${esc(p)}">`).join('');
+  if(editId&&!ops.some(o=>o.id===editId))stopEdit();
+  formUI();editUI();
+}
+
+function formUI(){
+  if(type!=='depot'&&type!=='retrait')$('more').open=true;
+  document.querySelectorAll('#types button,#types2 button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===type));
+  $('canal').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===canal));
+  const dr=type==='depot'||type==='retrait',rb=type==='rpret'||type==='remp';
+  $('fComm').style.visibility=dr?'visible':'hidden';
+  $('fCanal').style.display=dr?'none':'';
+  $('fPerson').style.display=(type==='pret'||type==='emprunt')?'':'none';
+  $('fLoan').style.display=rb?'':'none';
+  if(rb){const L=loans(type==='rpret'?'pret':'emprunt','9999-12-31');const v=$('loan').value;
+    $('loan').innerHTML=L.length?L.map(l=>`<option value="${esc(l.id)}">${esc(l.person||'Sans nom')} — reste ${fmt(l.rest)}</option>`).join(''):'<option value="">Aucun en cours</option>';
+    if(L.some(l=>l.id===v))$('loan').value=v;}
+  const a=num($('amt').value);
+  const c=canal==='wave'?'Électronique':'Espèces';
+  const m={depot:`Espèces +${fmt(a)} · Électronique −${fmt(a)}`,retrait:`Espèces −${fmt(a)} · Électronique +${fmt(a)}`,pret:`${c} −${fmt(a)} · à recevoir +${fmt(a)}`,emprunt:`${c} +${fmt(a)} · à rembourser +${fmt(a)}`,rpret:`${c} +${fmt(a)} · à recevoir −${fmt(a)}`,remp:`${c} −${fmt(a)} · à rembourser −${fmt(a)}`,depense:`${c} −${fmt(a)}`,apport:`${c} +${fmt(a)}`};
+  $('effect').textContent=TYPES[type].d+(a?' → '+m[type]:'');
+}
+
+$('types2').innerHTML=Object.entries(TYPES).filter(([k])=>k!=='depot'&&k!=='retrait').map(([k,v])=>`<button type="button" data-t="${k}">${v.l}</button>`).join('');
+for(const g of ['types','types2'])$(g).addEventListener('click',e=>{const b=e.target.closest('button');if(b){type=b.dataset.t;$('ferr').textContent='';formUI();$('amt').focus()}});
+$('canal').addEventListener('click',e=>{const b=e.target.closest('button');if(b){canal=b.dataset.c;formUI()}});
+$('amt').addEventListener('input',formUI);
+$('cancelEdit').addEventListener('click',stopEdit);
+
+const uidGen=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+async function putOp(o){ops.push(o);saveLocal();render();if(db&&uid){try{await db.doc(`data/users/${uid}/${o.id}`).set(o)}catch(e){status('Hors ligne — enregistré sur cet appareil')}}}
+async function delOp(id){const o=ops.find(x=>x.id===id);if(!o)return;
+  const gone=ops.filter(x=>x.id===id||x.loanId===id);
+  ops=ops.filter(x=>!gone.includes(x));lastDel=gone;$('undo').style.display='inline-block';saveLocal();render();
+  if(db&&uid){for(const g of gone){try{await db.doc(`data/users/${uid}/${g.id}`).delete()}catch(e){}}}
+  return o;}
+function arm(b){if(b.dataset.armed){return true}
+  document.querySelectorAll('[data-armed]').forEach(x=>{delete x.dataset.armed;x.textContent=x.dataset.lbl});
+  b.dataset.lbl=b.textContent;b.dataset.armed='1';b.textContent='Confirmer ?';
+  setTimeout(()=>{if(b.isConnected&&b.dataset.armed){delete b.dataset.armed;b.textContent=b.dataset.lbl}},4000);return false}
+async function putDay(d,v){days[d]=v;saveLocal();render();if(db&&uid){try{await db.doc(`data/users/${uid}/lists/days/${d}`).set({date:d,...v})}catch(e){}}}
+
+$('form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const a=num($('amt').value);
+  if(!a){$('ferr').textContent='Indiquez un montant.';$('amt').focus();return}
+  const old=editId&&ops.find(x=>x.id===editId);
+  const o={id:old?old.id:uidGen(),date:old?old.date:cur,t:old?old.t:(cur===today?Date.now():new Date(cur+'T12:00').getTime()),type,amount:a,canal:(type==='depot'||type==='retrait')?'':canal,note:$('note').value.trim()};
+  if(type==='depot'||type==='retrait')o.comm=num($('comm').value);
+  if(type==='pret'||type==='emprunt'){o.person=$('person').value.trim();if(!o.person){$('ferr').textContent='Indiquez le nom de la personne.';$('person').focus();return}}
+  if(type==='rpret'||type==='remp'){const lid=$('loan').value;if(!lid){$('ferr').textContent='Aucun prêt ou emprunt en cours à rembourser.';return}
+    const L=loans(type==='rpret'?'pret':'emprunt','9999-12-31').find(l=>l.id===lid);
+    if(a>L.rest){$('ferr').textContent=`Le montant dépasse le reste dû (${fmt(L.rest)}).`;return}
+    o.loanId=lid;o.person=L.person}
+  $('ferr').textContent='';
+  ['amt','comm','person','note'].forEach(i=>$(i).value='');
+  if(old){ops=ops.filter(x=>x.id!==old.id);
+    if(old.person!==o.person&&(o.type==='pret'||o.type==='emprunt'))ops.forEach(x=>{if(x.loanId===o.id){x.person=o.person;if(db&&uid)db.doc(`data/users/${uid}/${x.id}`).set(x).catch(()=>{})}});}
+  editId=null;editUI();
+  putOp(o);$('amt').focus();
+});
+document.addEventListener('click',e=>{
+  const d=e.target.closest('[data-del]');if(d&&arm(d))delOp(d.dataset.del);
+  const ed=e.target.closest('[data-edit]');if(ed){const o=ops.find(x=>x.id===ed.dataset.edit);if(!o)return;
+    editId=o.id;type=o.type;if(o.canal)canal=o.canal;formUI();
+    $('amt').value=o.amount;$('comm').value=o.comm||'';$('person').value=o.person||'';$('note').value=o.note||'';
+    if(o.loanId)$('loan').value=o.loanId;
+    editUI();formUI();$('form').scrollIntoView({behavior:'smooth'});$('amt').focus()}
+  const p=e.target.closest('[data-pay]');if(p){type=p.dataset.k;formUI();$('loan').value=p.dataset.pay;
+    const L=ops.find(o=>o.id===p.dataset.pay);if(L)canal=L.canal||'cash';formUI();$('form').scrollIntoView({behavior:'smooth'});$('amt').focus()}
+});
+$('undo').addEventListener('click',()=>{if(lastDel){const g=lastDel;lastDel=null;$('undo').style.display='none';g.forEach(putOp)}});
+$('oSave').addEventListener('click',()=>{putDay(cur,{cash:num($('oCash').value),wave:num($('oWave').value)});$('oMsg').textContent='Soldes d\'ouverture enregistrés.';setTimeout(()=>$('oMsg').textContent='',2500)});
+const shift=n=>{const d=new Date(cur+'T12:00');d.setDate(d.getDate()+n);cur=loc(d);render()};
+$('prev').addEventListener('click',()=>shift(-1));$('next').addEventListener('click',()=>shift(1));
+$('day').addEventListener('change',e=>{if(e.target.value){cur=e.target.value;render()}});
+
+$('copy').addEventListener('click',async()=>{
+  memo={};const cl=closeFor(cur),op=openFor(cur),dayOps=ops.filter(o=>o.date===cur);
+  const tot=t=>dayOps.filter(o=>o.type===t).reduce((s,o)=>s+o.amount,0);
+  const sP=loans('pret',cur).reduce((s,l)=>s+l.rest,0),sE=loans('emprunt',cur).reduce((s,l)=>s+l.rest,0);
+  const txt=[`BILAN CAISSE du ${cur.split('-').reverse().join('/')}`,
+  `Ouverture : espèces ${fmt(op.cash)} | Électronique ${fmt(op.wave)}`,
+  `Dépôts : ${fmt(tot('depot'))} | Retraits : ${fmt(tot('retrait'))}`,
+  `Prêts accordés : ${fmt(tot('pret'))} | Emprunts reçus : ${fmt(tot('emprunt'))}`,
+  `Remb. reçus : ${fmt(tot('rpret'))} | Remb. versés : ${fmt(tot('remp'))}`,
+  `Dépenses : ${fmt(tot('depense'))}`,
+  `Commissions : ${fmt(dayOps.reduce((s,o)=>s+(o.comm||0),0))}`,
+  `Clôture : espèces ${fmt(cl.cash)} | Électronique ${fmt(cl.wave)} | Total ${fmt(cl.cash+cl.wave)}`,
+  `À recevoir : ${fmt(sP)} | À rembourser : ${fmt(sE)}`,
+  `Position nette : ${fmt(cl.cash+cl.wave+sP-sE)}`].join('\n');
+  try{await navigator.clipboard.writeText(txt);$('copied').textContent='Bilan copié — collez-le dans WhatsApp ou SMS.'}catch(e){$('copied').textContent='Copie impossible sur cet appareil.'}
+  setTimeout(()=>$('copied').textContent='',3000);
+});
+
+function status(t){$('sync').textContent=t}
+
+loadLocal();render();status('Données enregistrées sur ce téléphone');
+$('bk').addEventListener('click',()=>{const b=new Blob([JSON.stringify({ops,days})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sauvegarde-caisse-'+today+'.json';document.body.appendChild(a);a.click();a.remove();$('bkmsg').textContent='Sauvegarde téléchargée dans vos fichiers.'});
+$('rsb').addEventListener('click',()=>$('rs').click());
+$('rs').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.ops))throw 0;ops=d.ops;days=d.days||{};saveLocal();render();$('bkmsg').textContent='Sauvegarde restaurée.'}catch(x){$('bkmsg').textContent='Fichier de sauvegarde invalide.'}e.target.value=''});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
