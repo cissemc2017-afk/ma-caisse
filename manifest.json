@@ -1,4 +1,5 @@
 {
+  "id": "/ma-caisse/",
   "name": "Ma Caisse Mobile Money",
   "short_name": "Ma Caisse",
   "description": "Gestion de caisse : dépôts, retraits, prêts, emprunts et bilan de la journée.",
@@ -10,8 +11,44 @@
   "background_color": "#e7e4df",
   "theme_color": "#141414",
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "categories": [
+    "finance",
+    "business",
+    "productivity"
+  ],
+  "screenshots": [
+    {
+      "src": "screenshot-1.png",
+      "sizes": "1080x2160",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Bilan de la journée"
+    },
+    {
+      "src": "screenshot-2.png",
+      "sizes": "1080x2160",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Saisie d'un dépôt ou d'un retrait"
+    }
   ]
 }
